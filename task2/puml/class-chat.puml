@@ -13,7 +13,6 @@ class ChatMessage {
   - sessionId: UUID
   - senderId: UUID
   - content: String
-  - type: MessageType
   - sentAt: Instant
 }
 enum MessageType {
@@ -28,9 +27,4 @@ hide <<external>> members
 ChatMessage --> MessageType
 ChatMessage ..> ListeningSession : sessionId «ref by ID»
 ChatMessage ..> UserAccount : senderId «ref by ID»
-
-note bottom of ChatMessage
-  SYSTEM messages: "Ana joined",
-  "Host skipped to <track>", "Session ended"
-end note
 @enduml

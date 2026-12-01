@@ -1,0 +1,36 @@
+@startuml scaling-stage2
+!theme plain
+skinparam nodesep 30
+skinparam ranksep 40
+
+actor "Users" as users
+
+node "Load balancer" as lb
+node "API Gateway ×N\n(REST, stateless)" as gw
+node "Connection Service ×N\n(WebSocket)" as cs
+
+node "Stateless services ×N" as svc {
+  component "Identity, Social,\nPlaylist, Catalog,\nMedia, Chat,\nNotification" as list
+}
+node "Listening Session ×N\n(one owner per session,\nchosen from sessionId)" as ss
+
+database "Service databases\n(primary + read replicas)" as db
+database "Session DB\n(snapshots)" as sdb
+queue "Message broker\n(partitioned by key)" as mb
+storage "File storage\n(audio segments)" as fs
+
+users --> lb : HTTPS / WebSocket
+users --> fs : audio (signed links)
+lb --> gw
+lb --> cs
+gw --> svc
+cs --> ss : commands, routed\nto the session owner
+ss --> cs : broadcast only to nodes\nholding participants
+cs --> svc : chat
+svc --> db
+ss --> sdb
+svc --> mb
+ss --> mb
+mb --> cs : live updates
+mb --> svc
+@enduml

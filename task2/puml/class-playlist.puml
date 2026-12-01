@@ -13,7 +13,6 @@ class Playlist {
   - ownerId: UUID
   - name: String
   - description: String
-  - visibility: Visibility
   - version: long
   - createdAt: Instant
   + addTrack(trackId: UUID, by: UUID): PlaylistEntry
@@ -33,7 +32,6 @@ class PlaylistEntry {
 }
 class Collaborator {
   - userId: UUID
-  - role: CollaboratorRole
   - joinedAt: Instant
 }
 enum CollaboratorRole {

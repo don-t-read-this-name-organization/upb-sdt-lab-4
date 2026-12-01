@@ -4,19 +4,18 @@ autonumber
 
 actor "Inviter" as A
 participant "Web Client\n(Inviter)" as CA
-participant "API Gateway" as GW
+participant "Gateway" as GW
 participant "User & Social\nService" as SOC
-database "Social DB\n(PostgreSQL)" as SDB
+database "Social DB" as SDB
 participant "Playlist\nService" as PL
-queue "Kafka" as K
+queue "Message\nbroker" as K
 participant "Notification\nService" as NOT
-participant "Realtime\nGateway" as RT
 participant "Web Client\n(Invitee)" as CB
 actor "Invitee" as B
 
 A -> CA : pick friend, click "Invite"
 CA -> GW : POST /invitations\n{inviteeId, targetType: PLAYLIST, targetId}
-GW -> GW : validate JWT, rate limit
+GW -> GW : validate token, rate limit
 GW -> SOC : forward (inviterId from token)
 SOC -> SDB : find friendship(inviter, invitee)
 SDB --> SOC : status
@@ -26,7 +25,7 @@ PL --> SOC : role
 alt not friends, or role = VIEWER
   SOC --> GW : 403 Forbidden
   GW --> CA : 403
-else allowed (friends and role is OWNER/EDITOR)
+else allowed
   SOC -> SDB : BEGIN\nINSERT invitation (PENDING, expiresAt = now + 7d)\nINSERT outbox(InvitationCreated)\nCOMMIT
   SOC --> GW : 201 Created {invitationId}
   GW --> CA : 201
@@ -35,8 +34,8 @@ else allowed (friends and role is OWNER/EDITOR)
     K ->> NOT : InvitationCreated
     NOT ->> B : push / e-mail
   else notify online
-    K ->> RT : InvitationCreated
-    RT ->> CB : WS invitation.received
+    K ->> GW : InvitationCreated
+    GW ->> CB : WS invitation.received
   end
 end
 
@@ -57,14 +56,7 @@ else valid
   SOC --> GW : 200 {targetType, targetId}
   GW --> CB : 200, open playlist
   SOC ->> K : InvitationAccepted
-  K ->> RT : InvitationAccepted
-  RT ->> CA : WS invitation.accepted
+  K ->> GW : InvitationAccepted
+  GW ->> CA : WS invitation.accepted
 end
-
-note over SOC, PL
-  Session invitations follow the same flow, but the
-  Listening Session Service does the checks:
-  only the host may invite, and accepting calls
-  Session.allow(inviteeId).
-end note
 @enduml
