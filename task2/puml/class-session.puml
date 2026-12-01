@@ -12,8 +12,6 @@ class ListeningSession {
   - id: UUID
   - hostId: UUID
   - playlistId: UUID
-  - status: SessionStatus
-  - endReason: EndReason
   - createdAt: Instant
   - endedAt: Instant
   + join(userId: UUID): void
@@ -80,9 +78,4 @@ PlaybackCommand --> CommandType
 ListeningSession ..> UserAccount : hostId «ref by ID»
 ListeningSession ..> Playlist : playlistId «ref by ID»
 PlaybackState ..> PlaylistEntry : currentEntryId «ref by ID»
-
-note right of ListeningSession
-  leave(hostId) → end(HOST_LEFT)
-  host disconnected > 60 s → end(HOST_TIMEOUT)
-end note
 @enduml

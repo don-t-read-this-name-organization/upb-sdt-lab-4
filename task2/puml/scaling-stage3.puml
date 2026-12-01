@@ -1,0 +1,41 @@
+@startuml scaling-stage3
+!theme plain
+skinparam nodesep 30
+skinparam ranksep 40
+
+actor "Users" as users
+
+node "Edge delivery\n(audio segments,\nversioned content)" as edge
+node "Load balancer" as lb
+node "API Gateway ×N" as gw
+node "Connection Service ×N" as cs
+node "Stateless services ×N" as svc
+node "Listening Session ×N\n(any instance can\nhandle any session)" as ss
+
+database "Shared in-memory store\n(session state, atomic compare-and-set,\npublish/subscribe, sharded by session)" as mem
+database "Cache\n(popular playlists,\ncatalogue data)" as cache
+database "Relational databases\n(read replicas, sharded by key)" as db
+database "Write-optimised chat store\n(partitioned by session + time window,\nreplicated)" as chat
+database "Search index\n(replicas)" as idx
+queue "Event log\n(keeps history,\npartitioned by key)" as log
+storage "File storage" as fs
+
+users --> edge : audio
+edge --> fs : cache miss only
+users --> lb : HTTPS / WebSocket
+lb --> gw
+lb --> cs
+gw --> svc
+cs <--> ss : commands / state
+mem --> cs : publish/subscribe fan-out
+ss --> mem : state + sequencer
+svc --> mem : participant checks
+svc --> cache
+svc --> db
+svc --> chat
+svc --> idx
+svc --> log
+ss --> log
+log --> cs
+log --> svc
+@enduml

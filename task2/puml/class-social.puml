@@ -17,7 +17,6 @@ class Friendship {
   - id: UUID
   - requesterId: UUID
   - addresseeId: UUID
-  - status: FriendshipStatus
   - createdAt: Instant
   + accept(by: UUID): void
   + decline(by: UUID): void
@@ -26,9 +25,7 @@ class Invitation {
   - id: UUID
   - inviterId: UUID
   - inviteeId: UUID
-  - targetType: InvitationTargetType
   - targetId: UUID
-  - status: InvitationStatus
   - createdAt: Instant
   - expiresAt: Instant
   + accept(by: UUID): void
